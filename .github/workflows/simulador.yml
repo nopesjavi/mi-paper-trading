@@ -17,6 +17,12 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-paper-trading"
+  cancel-in-progress: false
 
 jobs:
   ejecutar-ciclo:
@@ -51,6 +57,7 @@ jobs:
             FLAGS="$FLAGS --cerrar-al-detener"
           fi
           python main.py $FLAGS
+          cp exportaciones/panel_resultados.html exportaciones/index.html
 
       - name: Subir exportaciones como Artifact descargable
         uses: actions/upload-artifact@v4
@@ -66,3 +73,22 @@ jobs:
           git add datos_locales/ exportaciones/
           git diff --staged --quiet || git commit -m "Actualizacion automatica paper trading $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar sitio web para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "exportaciones"
+
+  publicar-web:
+    needs: ejecutar-ciclo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar panel en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
