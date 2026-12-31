@@ -1,0 +1,68 @@
+name: Simulador Paper Trading (OKX 24/7 Gratis)
+
+on:
+  schedule:
+    # Se ejecuta cada 4 horas (descarga 12 h de velas 1m en cada pasada: 0 huecos).
+    - cron: "5 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      reiniciar_estado:
+        description: "Empezar la semana desde cero con 100 € limpios (true solo el día 1 si quieres reiniciar)"
+        required: false
+        default: "false"
+      cerrar_posiciones:
+        description: "Cerrar posiciones abiertas al terminar (true al acabar la semana)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  ejecutar-ciclo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ejecutar ciclo de paper trading sobre OKX
+        env:
+          # Opcional: añade GEMINI_API_KEY o GROQ_API_KEY en Secrets del repo si activas la IA.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          FLAGS="--modo ciclo --grafico"
+          if [ "${{ github.event.inputs.reiniciar_estado }}" = "true" ]; then
+            FLAGS="$FLAGS --reiniciar-estado"
+          fi
+          if [ "${{ github.event.inputs.cerrar_posiciones }}" = "true" ]; then
+            FLAGS="$FLAGS --cerrar-al-detener"
+          fi
+          python main.py $FLAGS
+
+      - name: Subir exportaciones como Artifact descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-paper-trading
+          path: exportaciones/
+          retention-days: 14
+
+      - name: Guardar estado SQLite y exportaciones en el repo
+        run: |
+          git config user.name "paper-trading-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add datos_locales/ exportaciones/
+          git diff --staged --quiet || git commit -m "Actualizacion automatica paper trading $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push

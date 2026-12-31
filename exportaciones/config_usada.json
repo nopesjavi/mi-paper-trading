@@ -1,0 +1,143 @@
+{
+  "general": {
+    "pares": [
+      "PUMP/USDC",
+      "ZEC/USDC",
+      "SOL/USDC"
+    ],
+    "capital_inicial_eur": 100.0,
+    "ruta_sqlite": "datos_locales/simulador.db",
+    "carpeta_exportaciones": "exportaciones",
+    "csv_separador": ",",
+    "generar_grafico_al_exportar": true,
+    "intervalo_consulta_live_seg": 15,
+    "velas_calentamiento_live": 120,
+    "velas_backtest_kraken": 720
+  },
+  "datos": {
+    "exchange": "okx",
+    "max_reintentos": 5,
+    "espera_inicial_reintento_seg": 2.0,
+    "backoff_factor": 2.0,
+    "timeout_ms": 15000,
+    "coingecko_habilitado": true,
+    "coingecko_timeout_seg": 10,
+    "coingecko_min_intervalo_seg": 6.0,
+    "vwap_hora_reinicio_utc": 0
+  },
+  "carteras": {
+    "realista": {
+      "comision_pct": 0.2,
+      "slippage_pct": 0.03
+    },
+    "sin_comision": {
+      "comision_pct": 0.0,
+      "slippage_pct": 0.0
+    }
+  },
+  "riesgo": {
+    "max_porcentaje_cartera_por_operacion": 20.0,
+    "max_posiciones_abiertas_por_cartera": 1,
+    "stop_loss_obligatorio": true,
+    "stop_loss_min_pct": 0.1,
+    "stop_loss_max_pct": 10.0,
+    "perdida_maxima_diaria_pct": 5.0
+  },
+  "estrategias": {
+    "comprar_y_mantener": {
+      "activa": true,
+      "nombre": "ComprarYMantener"
+    },
+    "aleatoria": {
+      "activa": true,
+      "nombre": "Aleatoria",
+      "semilla": 42,
+      "probabilidad_compra": 0.05,
+      "stop_loss_pct": 0.5,
+      "take_profit_pct": 1.0,
+      "max_velas_abierta": 30
+    },
+    "vwap_rsi_1m": {
+      "activa": true,
+      "nombre": "VWAP_RSI_1m",
+      "timeframe": "1m",
+      "ema_tendencia_periodo": 50,
+      "vwap_tolerancia_pct": 0.05,
+      "rsi_periodo": 14,
+      "rsi_nivel_entrada": 30.0,
+      "rsi_ventana_cruce_velas": 3,
+      "take_profit_pct": 0.6,
+      "stop_loss_pct": 0.3,
+      "max_velas_abierta": 30
+    },
+    "vwap_rsi_1m_rapido": {
+      "activa": false,
+      "nombre": "VWAP_RSI_1m_Rapido",
+      "timeframe": "1m",
+      "ema_tendencia_periodo": 50,
+      "vwap_tolerancia_pct": 0.05,
+      "rsi_periodo": 4,
+      "rsi_nivel_entrada": 20.0,
+      "rsi_nivel_salida": 80.0,
+      "rsi_ventana_cruce_velas": 3,
+      "take_profit_pct": 0.6,
+      "stop_loss_pct": 0.3,
+      "max_velas_abierta": 30
+    },
+    "ema_5_13_26_rsi_3m": {
+      "activa": true,
+      "nombre": "EMA_5_13_26_RSI_3m",
+      "timeframe": "3m",
+      "ema_rapida": 5,
+      "ema_media": 13,
+      "ema_lenta": 26,
+      "rsi_periodo": 14,
+      "rsi_minimo": 50.0,
+      "stop_loss_pct": 0.5,
+      "take_profit_pct": 1.0
+    },
+    "ema_9_21_5m": {
+      "activa": true,
+      "nombre": "EMA_9_21_5m",
+      "timeframe": "5m",
+      "ema_rapida": 9,
+      "ema_lenta": 21,
+      "pendiente_min_ema21_pct": 0.01,
+      "separacion_min_emas_pct": 0.02,
+      "stop_loss_pct": 0.6,
+      "take_profit_pct": 1.2
+    },
+    "estructura_bos_5m_1m": {
+      "activa": true,
+      "nombre": "Estructura_BOS_5m_1m",
+      "lookback_estructura_5m": 12,
+      "impulso_multiplicador_cuerpo": 1.5,
+      "max_velas_busqueda_ob": 6,
+      "vigencia_zona_minutos": 90,
+      "retest_ventana_1m": 3,
+      "max_mecha_contra_ratio": 0.25,
+      "min_cuerpo_confirmacion_ratio": 0.5,
+      "buffer_sl_pct": 0.1,
+      "sl_min_pct": 0.4,
+      "sl_max_pct": 3.0,
+      "ratio_riesgo_beneficio": 2.0,
+      "max_velas_abierta": 90
+    }
+  },
+  "ia": {
+    "activa": false,
+    "nombre": "Estrategia_IA",
+    "proveedor": "ollama",
+    "modelo": "llama3.2",
+    "timeframe": "3m",
+    "intervalo_min_minutos": 60,
+    "reemplazar_estrategia_b": true,
+    "take_profit_ratio_rr": 2.0,
+    "ultimas_velas_contexto": 12,
+    "timeout_seg": 30,
+    "temperatura": 0.1,
+    "ollama_base_url": "http://localhost:11434",
+    "archivo_prompt": "prompt_ia.txt",
+    "prompt_estrategia": "TODO: escribe aquí tu prompt de estrategia o edita prompt_ia.txt."
+  }
+}

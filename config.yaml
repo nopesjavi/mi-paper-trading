@@ -1,0 +1,184 @@
+# ==============================================================================
+# Configuración del Simulador de Paper Trading (Coste Cero)
+# ==============================================================================
+# Regla importante: no cambies estos parámetros a mitad de una semana de prueba
+# si quieres que los resultados sean comparables. Cada ejecución exporta una
+# copia exacta en exportaciones/config_usada.json.
+
+general:
+  # Pares permitidos en OKX (whitelist estricta aplicada en código).
+  # Top 3 criptos volátiles y líquidas en OKX USDC (alternativa en EUR: ETH/EUR, HYPE/EUR, SOL/EUR).
+  pares:
+    - "PUMP/USDC"
+    - "ZEC/USDC"
+    - "SOL/USDC"
+
+  # Capital virtual inicial en euros por cada cartera independiente:
+  # (estrategia, par, modo_cartera).
+  capital_inicial_eur: 100.0
+
+  # Rutas locales relativas a la carpeta del proyecto.
+  ruta_sqlite: "datos_locales/simulador.db"
+  carpeta_exportaciones: "exportaciones"
+
+  # Configuración de archivos CSV exportados (UTF-8 con BOM para Excel).
+  # Usa "," por defecto o ";" si abres CSV con doble clic en Excel en español.
+  csv_separador: ","
+
+  # Genera opcionalmente exportaciones/evolucion_carteras.png con matplotlib al exportar.
+  generar_grafico_al_exportar: false
+
+  # Intervalo (segundos) entre consultas a Kraken en modo live.
+  # Las velas son de 1 minuto; consultar cada 15 s equilibra rapidez y rate limit.
+  intervalo_consulta_live_seg: 15
+
+  # Cuántas velas iniciales de 1m descargar al arrancar en modo live (calentamiento de indicadores).
+  velas_calentamiento_live: 120
+
+  # Número máximo de velas 1m a descargar en backtest desde Kraken (límite público: 720 = 12 h).
+  velas_backtest_kraken: 720
+
+datos:
+  # Exchange público vía ccxt (sin API key): "okx" (recomendado UE), "kraken", "gateio", "binance", "bybit"
+  exchange: "okx"
+  # Reintentos ante errores temporales de red o rate limits.
+  max_reintentos: 5
+  espera_inicial_reintento_seg: 2.0
+  backoff_factor: 2.0
+  timeout_ms: 15000
+
+  # Plan B gratuito (CoinGecko público, sin API key).
+  # Limitación: solo se usa como respaldo de precio actual (ticker) si el exchange cae;
+  # no fabrica velas de 1m/3m/5m porque CoinGecko gratuito no ofrece 1m ni volumen por vela.
+  coingecko_habilitado: true
+  coingecko_timeout_seg: 10
+  coingecko_min_intervalo_seg: 6.0
+
+  # Reinicio diario del VWAP en UTC (0 = 00:00 UTC).
+  vwap_hora_reinicio_utc: 0
+
+carteras:
+  # Cada estrategia + par corre en DOS carteras paralelas:
+  # 1) realista: comisiones y slippage configurables.
+  # 2) sin_comision: comisión 0 % y slippage 0 % (para medir ventaja bruta).
+  realista:
+    # OKX Europa (cuenta spot base sin VIP): 0.20 % taker / 0.10 % maker.
+    # Usamos 0.20 % por lado (conservador para órdenes a mercado).
+    comision_pct: 0.20
+    slippage_pct: 0.03
+  sin_comision:
+    comision_pct: 0.0
+    slippage_pct: 0.0
+
+riesgo:
+  # Reglas aplicadas siempre en código (nunca solo en prompts).
+  # Excepción controlada: "ComprarYMantener" invierte el 100 % inicial sin stop-loss
+  # para servir de referencia pura del mercado.
+  max_porcentaje_cartera_por_operacion: 20.0
+  max_posiciones_abiertas_por_cartera: 1
+  stop_loss_obligatorio: true
+  stop_loss_min_pct: 0.1
+  stop_loss_max_pct: 10.0
+  perdida_maxima_diaria_pct: 5.0
+
+estrategias:
+  # Fase 3: 2 estrategias de control + 3 estrategias de scalping activas en paralelo
+  # (5 estrategias x 2 pares x 2 carteras = 20 carteras simultáneas).
+  comprar_y_mantener:
+    activa: true
+    nombre: "ComprarYMantener"
+
+  aleatoria:
+    activa: true
+    nombre: "Aleatoria"
+    semilla: 42
+    probabilidad_compra: 0.05
+    stop_loss_pct: 0.5
+    take_profit_pct: 1.0
+    max_velas_abierta: 30
+
+  vwap_rsi_1m:
+    activa: true
+    nombre: "VWAP_RSI_1m"
+    timeframe: "1m"
+    ema_tendencia_periodo: 50
+    vwap_tolerancia_pct: 0.05
+    rsi_periodo: 14
+    rsi_nivel_entrada: 30.0
+    rsi_ventana_cruce_velas: 3  # 1 = cruce estricto en la misma vela
+    take_profit_pct: 0.6
+    stop_loss_pct: 0.3
+    max_velas_abierta: 30
+
+  vwap_rsi_1m_rapido:
+    # Variante A2 opcional (desactivada por defecto)
+    activa: false
+    nombre: "VWAP_RSI_1m_Rapido"
+    timeframe: "1m"
+    ema_tendencia_periodo: 50
+    vwap_tolerancia_pct: 0.05
+    rsi_periodo: 4
+    rsi_nivel_entrada: 20.0
+    rsi_nivel_salida: 80.0
+    rsi_ventana_cruce_velas: 3
+    take_profit_pct: 0.6
+    stop_loss_pct: 0.3
+    max_velas_abierta: 30
+
+  ema_5_13_26_rsi_3m:
+    activa: true
+    nombre: "EMA_5_13_26_RSI_3m"
+    timeframe: "3m"
+    ema_rapida: 5
+    ema_media: 13
+    ema_lenta: 26
+    rsi_periodo: 14
+    rsi_minimo: 50.0
+    stop_loss_pct: 0.5
+    take_profit_pct: 1.0
+
+  ema_9_21_5m:
+    activa: true
+    nombre: "EMA_9_21_5m"
+    timeframe: "5m"
+    ema_rapida: 9
+    ema_lenta: 21
+    pendiente_min_ema21_pct: 0.01
+    separacion_min_emas_pct: 0.02
+    stop_loss_pct: 0.6
+    take_profit_pct: 1.2
+
+  estructura_bos_5m_1m:
+    # Estrategia del vídeo (Price Action puro 5m/3m/1m):
+    # BOS real de 3 velas 5m + impulso fuerte + última vela bajista (OB) + confirmación limpia 1m.
+    activa: true
+    nombre: "Estructura_BOS_5m_1m"
+    lookback_estructura_5m: 12
+    impulso_multiplicador_cuerpo: 1.5
+    max_velas_busqueda_ob: 6
+    vigencia_zona_minutos: 90
+    retest_ventana_1m: 3
+    max_mecha_contra_ratio: 0.25
+    min_cuerpo_confirmacion_ratio: 0.50
+    buffer_sl_pct: 0.10
+    sl_min_pct: 0.40
+    sl_max_pct: 3.00
+    ratio_riesgo_beneficio: 2.0
+    max_velas_abierta: 90
+
+# Configuración del módulo opcional de IA gratuita (Fase 4, desactivada por defecto).
+ia:
+  activa: false
+  nombre: "Estrategia_IA"
+  proveedor: "ollama"            # "ollama" (local) | "gemini" (capa gratuita) | "groq" (capa gratuita)
+  modelo: "llama3.2"             # p. ej. "llama3.2" (Ollama), "gemini-2.0-flash" (Gemini), "llama-3.1-8b-instant" (Groq)
+  timeframe: "3m"                # "1m" | "3m" | "5m"
+  intervalo_min_minutos: 60      # Consulta a la IA como máximo cada N minutos por par (ahorra cuota gratuita)
+  reemplazar_estrategia_b: true  # Si es true y ia.activa=true, sustituye a EMA_5_13_26_RSI_3m
+  take_profit_ratio_rr: 2.0      # Objetivo automático = stop_loss_pct * ratio (relación 1:2)
+  ultimas_velas_contexto: 12
+  timeout_seg: 30
+  temperatura: 0.1
+  ollama_base_url: "http://localhost:11434"
+  archivo_prompt: "prompt_ia.txt" # Archivo editable con tu prompt; si no existe usa prompt_estrategia
+  prompt_estrategia: "TODO: escribe aquí tu prompt de estrategia o edita prompt_ia.txt."

@@ -1,0 +1,9 @@
+# TODO: Escribe aquí tu prompt personal de estrategia para la Fase 4 (módulo IA).
+# Este texto se envía al decisor_ia junto con las últimas velas cerradas e indicadores.
+# Recuerda: las reglas duras de riesgo (tope 20 %, stop-loss obligatorio, pérdida diaria 5 %)
+# se aplican SIEMPRE en código aunque no las menciones aquí.
+
+Analiza las últimas velas cerradas, las medias móviles (EMA 5/13/26), el VWAP diario UTC y el RSI(14).
+Busca únicamente entradas largas de alta probabilidad a favor de la tendencia por encima del VWAP.
+Si el mercado está lateral, confuso o no hay señal clara, responde siempre "mantener".
+Cuando decidas "comprar", indica un porcentaje_cartera moderado (máximo 20) y un stop_loss_pct ajustado (entre 0.3 y 1.0).
