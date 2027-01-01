@@ -356,6 +356,50 @@ def generar_panel_html(
   .lado-porque {{ font-size: 13.5px; color: #1e293b; margin: 0; }}
   .lado-extra {{ font-size: 12px; color: var(--muted); margin-top: 6px; }}
 
+  /* Calendario mensual interactivo de operaciones */
+  .cal-wrap {{
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    background: #f8fafc; margin-bottom: 16px;
+  }}
+  .cal-header {{
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+  }}
+  .cal-nav {{ display: flex; align-items: center; gap: 8px; }}
+  .cal-mes-titulo {{ font-size: 16px; font-weight: 800; text-transform: capitalize; min-width: 140px; text-align: center; }}
+  .btn-sec {{
+    background: #fff; color: var(--text); border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }}
+  .btn-sec:hover {{ background: #f1f5f9; }}
+  .btn-sec.activo {{ background: var(--blue); color: #fff; border-color: var(--blue); }}
+  .cal-grid {{
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  }}
+  .cal-dow {{
+    text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; padding: 4px 0;
+  }}
+  .cal-celda {{
+    min-height: 70px; border-radius: 10px; padding: 7px 8px; border: 1px solid var(--border);
+    background: #fff; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }}
+  .cal-celda.vacia {{ background: transparent; border-color: transparent; min-height: 0; }}
+  .cal-celda.con-ops {{ cursor: pointer; }}
+  .cal-celda.con-ops:hover {{ transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }}
+  .cal-celda.dia-pos {{ background: #f0fdf4; border-color: #86efac; }}
+  .cal-celda.dia-neg {{ background: #fef2f2; border-color: #fca5a5; }}
+  .cal-celda.seleccionado {{ border: 2px solid var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.18); }}
+  .cal-num {{ font-size: 12px; font-weight: 700; color: #475569; }}
+  .cal-pnl {{ font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }}
+  .cal-ops {{ font-size: 11px; color: var(--muted); font-weight: 600; }}
+  .banner-dia {{
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px;
+  }}
+
   /* Tablas secundarias plegables */
   .tabla-wrap {{ overflow-x: auto; }}
   table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
@@ -463,10 +507,27 @@ def generar_panel_html(
     <div class="lista-tarjetas" id="lista-abiertas"></div>
   </section>
 
-  <!-- BLOQUE 4: TODAS LAS OPERACIONES CERRADAS CON COMPRA Y VENTA EXPLICADAS -->
+  <!-- BLOQUE 4: CALENDARIO + OPERACIONES CERRADAS CON COMPRA Y VENTA EXPLICADAS -->
   <section class="seccion">
-    <h2>📋 Historial de operaciones: Compra, Venta y Por Qué (<span id="titulo-cerradas">0</span>)</h2>
-    <p class="ayuda">Ordenadas de la más reciente arriba a la más antigua abajo. En cada tarjeta ves cuándo se compró, cuándo se vendió, cuánto se ganó o perdió y exactamente el porqué.</p>
+    <h2>📅 Calendario e Historial de operaciones (<span id="titulo-cerradas">0</span>)</h2>
+    <p class="ayuda">Pulsa cualquier día con color en el calendario para ver solo las operaciones de ese día (verde = día en positivo, rojo = día en negativo), o pulsa «Ver todos los días» para ver la lista completa.</p>
+
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <div class="cal-nav">
+          <button class="btn-sec" id="cal-prev">‹ Mes anterior</button>
+          <span class="cal-mes-titulo" id="cal-mes-titulo">—</span>
+          <button class="btn-sec" id="cal-next">Mes siguiente ›</button>
+        </div>
+        <div class="cal-nav">
+          <button class="btn-sec" id="cal-ultimo">Ir al último día</button>
+          <button class="btn-sec" id="cal-todos">Ver todos los días</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+
+    <div class="banner-dia" id="banner-dia" style="display:none;"></div>
     <div class="lista-tarjetas" id="lista-cerradas"></div>
   </section>
 
@@ -528,6 +589,29 @@ def generar_panel_html(
 let DATOS = {payload_embebido};
 const COLORES = {json.dumps(COLORES_LINEAS)};
 let filtrosInicializados = false;
+let calAnio = null;
+let calMes = null;          // 0..11
+let diaSeleccionado = null; // "YYYY-MM-DD" en hora local o null = todos los días
+let calInicializado = false;
+
+function claveDiaLocal(iso) {{
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${{y}}-${{m}}-${{day}}`;
+}}
+
+function fmtDiaLargo(clave) {{
+  if (!clave) return '';
+  const [y, m, d] = clave.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('es-ES', {{
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }});
+}}
 
 function esc(txt) {{
   return String(txt ?? '').replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
@@ -740,13 +824,113 @@ function renderizarTodo() {{
     secAb.style.display = 'none';
   }}
 
-  // 4. Renderizar CERRADAS (tarjetas claras con Compra y Venta lado a lado)
-  document.getElementById('titulo-cerradas').textContent = cerradas.length;
-  const contCer = document.getElementById('lista-cerradas');
-  if (!cerradas.length) {{
-    contCer.innerHTML = '<p class="vacio">Todavía no hay operaciones cerradas con este filtro.</p>';
+  // 4. Calendario mensual + operaciones cerradas del día seleccionado (o todos los días)
+  const resumenPorDia = {{}};
+  cerradas.forEach(o => {{
+    const k = claveDiaLocal(o.fecha_salida);
+    if (!k) return;
+    if (!resumenPorDia[k]) resumenPorDia[k] = {{ ops: 0, gan: 0, per: 0, pnl: 0 }};
+    resumenPorDia[k].ops += 1;
+    resumenPorDia[k].pnl += Number(o.resultado_eur) || 0;
+    if (o.resultado_eur > 0) resumenPorDia[k].gan += 1;
+    else resumenPorDia[k].per += 1;
+  }});
+
+  const diasConOps = Object.keys(resumenPorDia).sort();
+  const ultimoDia = diasConOps.length ? diasConOps[diasConOps.length - 1] : null;
+
+  if (!calInicializado) {{
+    if (ultimoDia) {{
+      const [y, m] = ultimoDia.split('-').map(Number);
+      calAnio = y;
+      calMes = m - 1;
+      diaSeleccionado = ultimoDia;
+    }} else {{
+      const hoy = new Date();
+      calAnio = hoy.getFullYear();
+      calMes = hoy.getMonth();
+      diaSeleccionado = null;
+    }}
+    calInicializado = true;
+  }}
+
+  // Renderizar cuadrícula del calendario (Lunes a Domingo)
+  const dtMes = new Date(calAnio, calMes, 1);
+  document.getElementById('cal-mes-titulo').textContent = dtMes.toLocaleDateString('es-ES', {{
+    month: 'long', year: 'numeric'
+  }});
+  const btnTodos = document.getElementById('cal-todos');
+  btnTodos.className = 'btn-sec' + (diaSeleccionado === null ? ' activo' : '');
+  btnTodos.textContent = `Ver todos los días (${{cerradas.length}})`;
+
+  const primerDiaSemana = (dtMes.getDay() + 6) % 7; // Lunes = 0, Domingo = 6
+  const diasEnMes = new Date(calAnio, calMes + 1, 0).getDate();
+  const cabDias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+    .map(d => `<div class="cal-dow">${{d}}</div>`).join('');
+
+  let celdasHtml = cabDias;
+  for (let i = 0; i < primerDiaSemana; i++) {{
+    celdasHtml += '<div class="cal-celda vacia"></div>';
+  }}
+  for (let dia = 1; dia <= diasEnMes; dia++) {{
+    const k = `${{calAnio}}-${{String(calMes + 1).padStart(2, '0')}}-${{String(dia).padStart(2, '0')}}`;
+    const info = resumenPorDia[k];
+    const sel = diaSeleccionado === k ? ' seleccionado' : '';
+    if (info) {{
+      const clsColor = info.pnl >= 0 ? 'dia-pos' : 'dia-neg';
+      const clsTxt = info.pnl >= 0 ? 'txt-pos' : 'txt-neg';
+      celdasHtml += `<div class="cal-celda con-ops ${{clsColor}}${{sel}}" data-dia="${{k}}">
+        <span class="cal-num">${{dia}}</span>
+        <div>
+          <div class="cal-pnl ${{clsTxt}}">${{fmtEur(info.pnl, true)}}</div>
+          <div class="cal-ops">${{info.ops}} ops</div>
+        </div>
+      </div>`;
+    }} else {{
+      celdasHtml += `<div class="cal-celda${{sel}}"><span class="cal-num" style="color:#cbd5e1;">${{dia}}</span></div>`;
+    }}
+  }}
+  const calGrid = document.getElementById('cal-grid');
+  calGrid.innerHTML = celdasHtml;
+  calGrid.querySelectorAll('.cal-celda.con-ops').forEach(el => {{
+    el.addEventListener('click', () => {{
+      const k = el.getAttribute('data-dia');
+      diaSeleccionado = (diaSeleccionado === k) ? null : k;
+      renderizarTodo();
+    }});
+  }});
+
+  // Si hay búsqueda de texto activa, buscamos en todos los días; si no, aplicamos día seleccionado.
+  const cerradasVisibles = (!q && diaSeleccionado)
+    ? cerradas.filter(o => claveDiaLocal(o.fecha_salida) === diaSeleccionado)
+    : cerradas;
+
+  const bannerDia = document.getElementById('banner-dia');
+  if (!q && diaSeleccionado) {{
+    const info = resumenPorDia[diaSeleccionado] || {{ ops: 0, gan: 0, per: 0, pnl: 0 }};
+    const clsPnl = info.pnl >= 0 ? 'txt-pos' : 'txt-neg';
+    bannerDia.style.display = 'flex';
+    bannerDia.innerHTML = `<div>
+        📅 Viendo <strong>${{esc(fmtDiaLargo(diaSeleccionado))}}</strong> ·
+        <strong>${{info.ops}} operaciones</strong>
+        (<span class="txt-pos">${{info.gan}} ganadas</span> / <span class="txt-neg">${{info.per}} perdidas</span>) ·
+        Balance del día: <strong class="${{clsPnl}}">${{fmtEur(info.pnl, true)}}</strong>
+      </div>
+      <button class="btn-sec" id="btn-quitar-dia">✕ Ver todos los días (${{cerradas.length}})</button>`;
+    document.getElementById('btn-quitar-dia').addEventListener('click', () => {{
+      diaSeleccionado = null;
+      renderizarTodo();
+    }});
   }} else {{
-    contCer.innerHTML = cerradas.map(o => {{
+    bannerDia.style.display = 'none';
+  }}
+
+  document.getElementById('titulo-cerradas').textContent = cerradasVisibles.length;
+  const contCer = document.getElementById('lista-cerradas');
+  if (!cerradasVisibles.length) {{
+    contCer.innerHTML = '<p class="vacio">No hay operaciones cerradas en este día con el filtro seleccionado.</p>';
+  }} else {{
+    contCer.innerHTML = cerradasVisibles.map(o => {{
       const gano = o.resultado_eur > 0;
       const clsCard = gano ? 'ganada' : 'perdida';
       const clsTxt = gano ? 'txt-pos' : 'txt-neg';
@@ -845,6 +1029,29 @@ async function actualizarEnVivo() {{
 ['f-est','f-par','f-car'].forEach(id => document.getElementById(id).addEventListener('change', renderizarTodo));
 document.getElementById('f-buscar').addEventListener('input', renderizarTodo);
 document.getElementById('btn-refrescar').addEventListener('click', actualizarEnVivo);
+document.getElementById('cal-prev').addEventListener('click', () => {{
+  calMes -= 1;
+  if (calMes < 0) {{ calMes = 11; calAnio -= 1; }}
+  renderizarTodo();
+}});
+document.getElementById('cal-next').addEventListener('click', () => {{
+  calMes += 1;
+  if (calMes > 11) {{ calMes = 0; calAnio += 1; }}
+  renderizarTodo();
+}});
+document.getElementById('cal-todos').addEventListener('click', () => {{
+  diaSeleccionado = null;
+  renderizarTodo();
+}});
+document.getElementById('cal-ultimo').addEventListener('click', () => {{
+  const dias = [...new Set((DATOS.operaciones || []).map(o => claveDiaLocal(o.fecha_salida)).filter(Boolean))].sort();
+  if (dias.length) {{
+    const ult = dias[dias.length - 1];
+    const [y, m] = ult.split('-').map(Number);
+    calAnio = y; calMes = m - 1; diaSeleccionado = ult;
+    renderizarTodo();
+  }}
+}});
 
 renderizarTodo();
 // Actualización automática en vivo cada 10 segundos sin recargar la página.
