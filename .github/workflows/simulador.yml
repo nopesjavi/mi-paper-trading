@@ -2,8 +2,8 @@ name: Simulador Paper Trading (OKX 24/7 Gratis)
 
 on:
   schedule:
-    # Se ejecuta cada 4 horas (descarga 12 h de velas 1m en cada pasada: 0 huecos).
-    - cron: "5 */4 * * *"
+    # Se ejecuta cada hora (descarga las últimas horas de velas 1m en cada pasada: 0 huecos).
+    - cron: "5 * * * *"
   workflow_dispatch:
     inputs:
       reiniciar_estado:
