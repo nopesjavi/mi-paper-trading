@@ -728,7 +728,7 @@ function renderizarTodo() {{
   const q = document.getElementById('f-buscar').value.trim().toLowerCase();
 
   document.getElementById('subtitulo-live').textContent =
-    `Exchange: ${{DATOS.exchange}} · Dinero 100 % ficticio · Última actualización: ${{fmtFechaHumana(DATOS.actualizado_utc)}} (auto-actualiza cada 10 s)`;
+    `Exchange: ${{DATOS.exchange}} · Dinero 100 % ficticio · Última actualización: ${{fmtFechaHumana(DATOS.actualizado_utc)}} · Se actualiza automáticamente cada hora`;
   document.getElementById('lbl-cap-ini').textContent = fmtEur(DATOS.capital_inicial_por_cartera);
 
   // 1. Dinero total CON comisiones vs SIN comisiones (según filtro de estrategia y moneda)
