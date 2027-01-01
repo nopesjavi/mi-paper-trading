@@ -53,3 +53,9 @@
 2026-12-31T07:10:00Z,agrupacion_descartada,PUMP/USDC,2026-12-31T07:05:00Z,2026-12-31T07:10:00Z,4,Bloque 5m descartado por incompleto (1/5 velas 1m presentes).
 2026-12-31T07:10:00Z,agrupacion_descartada,ZEC/USDC,2026-12-31T07:05:00Z,2026-12-31T07:10:00Z,4,Bloque 5m descartado por incompleto (1/5 velas 1m presentes).
 2026-12-31T07:10:00Z,agrupacion_descartada,SOL/USDC,2026-12-31T07:05:00Z,2026-12-31T07:10:00Z,4,Bloque 5m descartado por incompleto (1/5 velas 1m presentes).
+2026-12-31T14:39:00Z,agrupacion_descartada,PUMP/USDC,2026-12-31T14:36:00Z,2026-12-31T14:39:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
+2026-12-31T14:40:00Z,agrupacion_descartada,PUMP/USDC,2026-12-31T14:35:00Z,2026-12-31T14:40:00Z,2,Bloque 5m descartado por incompleto (3/5 velas 1m presentes).
+2026-12-31T14:39:00Z,agrupacion_descartada,ZEC/USDC,2026-12-31T14:36:00Z,2026-12-31T14:39:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
+2026-12-31T14:40:00Z,agrupacion_descartada,ZEC/USDC,2026-12-31T14:35:00Z,2026-12-31T14:40:00Z,2,Bloque 5m descartado por incompleto (3/5 velas 1m presentes).
+2026-12-31T14:39:00Z,agrupacion_descartada,SOL/USDC,2026-12-31T14:36:00Z,2026-12-31T14:39:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
+2026-12-31T14:40:00Z,agrupacion_descartada,SOL/USDC,2026-12-31T14:35:00Z,2026-12-31T14:40:00Z,2,Bloque 5m descartado por incompleto (3/5 velas 1m presentes).
