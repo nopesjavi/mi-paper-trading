@@ -74,3 +74,6 @@
 2027-01-01T10:27:00Z,agrupacion_descartada,PUMP/USDC,2027-01-01T10:24:00Z,2027-01-01T10:27:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
 2027-01-01T10:27:00Z,agrupacion_descartada,ZEC/USDC,2027-01-01T10:24:00Z,2027-01-01T10:27:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
 2027-01-01T10:27:00Z,agrupacion_descartada,SOL/USDC,2027-01-01T10:24:00Z,2027-01-01T10:27:00Z,1,Bloque 3m descartado por incompleto (2/3 velas 1m presentes).
+2027-01-01T14:20:00Z,agrupacion_descartada,PUMP/USDC,2027-01-01T14:15:00Z,2027-01-01T14:20:00Z,3,Bloque 5m descartado por incompleto (2/5 velas 1m presentes).
+2027-01-01T14:20:00Z,agrupacion_descartada,ZEC/USDC,2027-01-01T14:15:00Z,2027-01-01T14:20:00Z,3,Bloque 5m descartado por incompleto (2/5 velas 1m presentes).
+2027-01-01T14:20:00Z,agrupacion_descartada,SOL/USDC,2027-01-01T14:15:00Z,2027-01-01T14:20:00Z,3,Bloque 5m descartado por incompleto (2/5 velas 1m presentes).
